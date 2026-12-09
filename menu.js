@@ -73,6 +73,10 @@ const categories = [
   "All", "Burger", "Pizza", "Pasta", "Snacks", "Drinks"
 ];
 
+/* =================================
+   HELPERS
+================================= */
+
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -82,6 +86,10 @@ function escapeHTML(value = "") {
     "'": "&#39;"
   })[char]);
 }
+
+/* =================================
+   FOOD CARDS
+================================= */
 
 function renderFoodCards() {
   const grid = document.getElementById("menuGrid");
@@ -135,8 +143,7 @@ function renderFoodCards() {
         <div class="menu-bottom">
           <strong>₹${item.price}</strong>
 
-          <button class="add-cart"
-            data-id="${item.id}">
+          <button class="add-cart" data-id="${item.id}">
             <i class="fa-solid fa-plus"></i>
             Add
           </button>
@@ -147,12 +154,19 @@ function renderFoodCards() {
   `).join("");
 }
 
+/* =================================
+   CART
+================================= */
+
 function renderCart() {
   const count = document.getElementById("cartCount");
   const total = document.getElementById("cartTotal");
   const cartItems = document.getElementById("cartItems");
 
-  const quantity = cart.reduce((sum, item) => sum + item.qty, 0);
+  const quantity = cart.reduce(
+    (sum, item) => sum + item.qty, 0
+  );
+
   const amount = cart.reduce(
     (sum, item) => sum + item.price * item.qty, 0
   );
@@ -180,6 +194,10 @@ function renderCart() {
   }
 }
 
+/* =================================
+   ADD TO CART
+================================= */
+
 function addToCart(id) {
   const product = foodItems.find(item => item.id === id);
   if (!product) return;
@@ -198,6 +216,10 @@ function addToCart(id) {
   renderCart();
 }
 
+/* =================================
+   UPDATE QUANTITY
+================================= */
+
 function updateQuantity(id, action) {
   const item = cart.find(product => product.id === id);
   if (!item) return;
@@ -209,6 +231,30 @@ function updateQuantity(id, action) {
 
   renderCart();
 }
+
+/* =================================
+   CUSTOM CART POPUP
+================================= */
+
+function showCartMessage() {
+  const popup = document.getElementById("menu-cart-popup");
+
+  if (popup) {
+    popup.style.display = "flex";
+  }
+}
+
+function closeCartMessage() {
+  const popup = document.getElementById("menu-cart-popup");
+
+  if (popup) {
+    popup.style.display = "none";
+  }
+}
+
+/* =================================
+   MENU HTML + CSS
+================================= */
 
 export function Menu() {
   return `
@@ -439,6 +485,79 @@ export function Menu() {
         color: #777;
       }
 
+      /* CUSTOM POPUP */
+
+      .menu-cart-popup {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.60);
+        z-index: 999999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .menu-popup-box {
+        background: white;
+        width: 100%;
+        max-width: 370px;
+        padding: 30px 25px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 15px 50px rgba(0,0,0,.2);
+        animation: menuPopupShow .3s ease;
+      }
+
+      .menu-popup-icon {
+        width: 70px;
+        height: 70px;
+        margin: 0 auto 18px;
+        background: #fff0e5;
+        color: #e85d04;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+      }
+
+      .menu-popup-box h3 {
+        margin: 0 0 10px;
+        font-size: 23px;
+        color: #222;
+      }
+
+      .menu-popup-box p {
+        color: #777;
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 22px;
+      }
+
+      .menu-popup-box button {
+        width: 100%;
+        padding: 13px;
+        border: none;
+        border-radius: 9px;
+        background: #e85d04;
+        color: white;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      @keyframes menuPopupShow {
+        from {
+          opacity: 0;
+          transform: scale(.85) translateY(15px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
       @media(max-width: 768px) {
         .menu-page {
           padding: 40px 5%;
@@ -534,12 +653,48 @@ export function Menu() {
       </div>
 
     </section>
+
+    <!-- EMPTY CART POPUP -->
+
+    <div class="menu-cart-popup" id="menu-cart-popup">
+
+      <div class="menu-popup-box">
+
+        <div class="menu-popup-icon">
+          <i class="fa-solid fa-basket-shopping"></i>
+        </div>
+
+        <h3>Your Cart Is Empty</h3>
+
+        <p>
+          Please add some delicious food to your cart
+          before proceeding to checkout!
+        </p>
+
+        <button id="menu-popup-ok">
+          Got it
+        </button>
+
+      </div>
+
+    </div>
   `;
 }
+
+/* =================================
+   GET CART
+================================= */
+
 export function getCart() {
   return cart.map(item => ({ ...item }));
 }
+
+/* =================================
+   INIT MENU
+================================= */
+
 export function initMenu() {
+
   activeCategory = "All";
   cart = [];
 
@@ -553,6 +708,8 @@ export function initMenu() {
   renderFoodCards();
   renderCart();
 
+  /* CATEGORY FILTER */
+
   categoryList.addEventListener("click", event => {
     const button = event.target.closest("[data-category]");
     if (!button) return;
@@ -563,10 +720,15 @@ export function initMenu() {
       .forEach(btn => btn.classList.remove("active"));
 
     button.classList.add("active");
+
     renderFoodCards();
   });
 
+  /* SEARCH */
+
   search.addEventListener("input", renderFoodCards);
+
+  /* ADD FOOD */
 
   grid.addEventListener("click", event => {
     const button = event.target.closest("[data-id]");
@@ -575,8 +737,11 @@ export function initMenu() {
     addToCart(Number(button.dataset.id));
   });
 
+  /* CART QUANTITY */
+
   document.getElementById("cartItems")
     .addEventListener("click", event => {
+
       const button = event.target.closest("[data-action]");
       if (!button) return;
 
@@ -585,15 +750,31 @@ export function initMenu() {
         button.dataset.action
       );
     });
+
+  /* CLOSE CUSTOM POPUP */
+
+  const popup = document.getElementById("menu-cart-popup");
+  const popupOK = document.getElementById("menu-popup-ok");
+
+  popupOK.addEventListener("click", closeCartMessage);
+
+  popup.addEventListener("click", event => {
+    if (event.target === popup) {
+      closeCartMessage();
+    }
+  });
+
+  /* CHECKOUT BUTTON */
+
   checkout.addEventListener("click", () => {
-  if (!cart.length) {
-    alert("Please add food to your cart first!");
-    return;
-  }
 
-  window.location.hash = "checkout";
-});
-  
+    if (!cart.length) {
+      showCartMessage();
+      return;
+    }
+
+    window.location.hash = "checkout";
+
+  });
+
 }
-
-
