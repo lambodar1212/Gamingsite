@@ -1,6 +1,9 @@
 
-
 import { getCart } from "./menu.js";
+
+/* =================================
+   CHECKOUT PAGE
+================================= */
 
 export function Checkout() {
   const cart = getCart();
@@ -80,6 +83,7 @@ export function Checkout() {
       .checkout-field textarea,
       .checkout-field select {
         width: 100%;
+        box-sizing: border-box;
         padding: 13px;
         border: 1px solid #ddd;
         border-radius: 7px;
@@ -153,10 +157,102 @@ export function Checkout() {
         padding: 30px 10px;
       }
 
+      .empty-checkout i {
+        color: #e85d04;
+      }
+
       .empty-checkout a {
         display: inline-block;
         margin-top: 15px;
         color: #e85d04;
+        text-decoration: none;
+        font-weight: bold;
+      }
+
+      /* CUSTOM POPUP */
+
+      .checkout-popup {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.60);
+        z-index: 999999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .checkout-popup-box {
+        background: white;
+        width: 100%;
+        max-width: 380px;
+        padding: 30px 25px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 15px 50px rgba(0,0,0,.2);
+        animation: checkoutPopupShow .3s ease;
+      }
+
+      .checkout-popup-icon {
+        width: 70px;
+        height: 70px;
+        margin: auto auto 18px;
+        background: #fff0e5;
+        color: #e85d04;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+      }
+
+      .checkout-popup-box h3 {
+        margin: 0 0 10px;
+        font-size: 23px;
+        color: #222;
+      }
+
+      .checkout-popup-box p {
+        color: #777;
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 22px;
+      }
+
+      .checkout-popup-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .checkout-popup-buttons button {
+        padding: 13px;
+        border: none;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .checkout-popup-ok {
+        background: #e85d04;
+        color: white;
+      }
+
+      .checkout-popup-menu {
+        background: #fff0e5;
+        color: #e85d04;
+      }
+
+      @keyframes checkoutPopupShow {
+        from {
+          opacity: 0;
+          transform: scale(.85) translateY(15px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
       }
 
       @media(max-width: 750px) {
@@ -279,21 +375,128 @@ export function Checkout() {
       `}
 
     </section>
+
+    <!-- CUSTOM EMPTY CART POPUP -->
+
+    <div class="checkout-popup" id="checkout-popup">
+
+      <div class="checkout-popup-box">
+
+        <div class="checkout-popup-icon">
+          <i class="fa-solid fa-basket-shopping"></i>
+        </div>
+
+        <h3 id="checkout-popup-title">
+          Your Cart Is Empty
+        </h3>
+
+        <p id="checkout-popup-message">
+          Please add some delicious food before checkout!
+        </p>
+
+        <div class="checkout-popup-buttons">
+
+          <button class="checkout-popup-ok"
+            id="checkout-popup-ok">
+            Got it
+          </button>
+
+          <button class="checkout-popup-menu"
+            id="checkout-popup-menu">
+            <i class="fa-solid fa-utensils"></i>
+            Explore Menu
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
   `;
 }
 
+/* =================================
+   CUSTOM MESSAGE FUNCTION
+================================= */
+
+function showCheckoutMessage(title, message) {
+
+  const popup = document.getElementById("checkout-popup");
+
+  if (!popup) return;
+
+  document.getElementById("checkout-popup-title").textContent = title;
+
+  document.getElementById("checkout-popup-message").textContent = message;
+
+  popup.style.display = "flex";
+}
+
+/* =================================
+   INIT CHECKOUT
+================================= */
+
 export function initCheckout() {
+
   const form = document.getElementById("checkoutForm");
+
+  const popup = document.getElementById("checkout-popup");
+
+  const ok = document.getElementById("checkout-popup-ok");
+
+  const menu = document.getElementById("checkout-popup-menu");
+
+  // Close popup
+  if (ok) {
+    ok.onclick = () => {
+      popup.style.display = "none";
+    };
+  }
+
+  // Explore menu
+  if (menu) {
+    menu.onclick = () => {
+      popup.style.display = "none";
+      window.location.hash = "#menu";
+    };
+  }
+
+  // Click outside popup
+  if (popup) {
+    popup.onclick = (event) => {
+      if (event.target === popup) {
+        popup.style.display = "none";
+      }
+    };
+  }
+
+  // Empty cart popup
+  const cart = getCart();
+
+  if (!cart.length) {
+    showCheckoutMessage(
+      "Your Cart Is Empty",
+      "Please add some delicious food before checkout!"
+    );
+  }
 
   if (!form) return;
 
+  /* =================================
+     PLACE ORDER
+  ================================= */
+
   form.addEventListener("submit", event => {
+
     event.preventDefault();
 
     const cart = getCart();
 
     if (!cart.length) {
-      alert("Your cart is empty!");
+      showCheckoutMessage(
+        "Your Cart Is Empty",
+        "Please add some delicious food before checkout!"
+      );
       return;
     }
 
@@ -335,7 +538,7 @@ NOTES: ${notes || "None"}
 Please confirm this order.
     `.trim();
 
-    // Replace with actual restaurant WhatsApp number.
+    // Restaurant WhatsApp number
     const restaurantNumber = "6372826205";
 
     const whatsappURL =
@@ -343,6 +546,6 @@ Please confirm this order.
       "?text=" + encodeURIComponent(message);
 
     window.open(whatsappURL, "_blank", "noopener,noreferrer");
+
   });
 }
-

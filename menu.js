@@ -92,6 +92,7 @@ function escapeHTML(value = "") {
 ================================= */
 
 function renderFoodCards() {
+
   const grid = document.getElementById("menuGrid");
   const search = document.getElementById("menuSearch");
 
@@ -100,6 +101,7 @@ function renderFoodCards() {
   const query = search?.value.toLowerCase().trim() || "";
 
   const filtered = foodItems.filter(item => {
+
     const categoryMatch =
       activeCategory === "All" ||
       item.category === activeCategory;
@@ -126,9 +128,11 @@ function renderFoodCards() {
     <article class="menu-card">
 
       <div class="menu-image">
-        <img src="${item.image}"
+        <img
+          src="${item.image}"
           alt="${escapeHTML(item.name)}"
-          loading="lazy">
+          loading="lazy"
+        >
 
         <span class="menu-category">
           ${escapeHTML(item.category)}
@@ -136,17 +140,20 @@ function renderFoodCards() {
       </div>
 
       <div class="menu-info">
+
         <h3>${escapeHTML(item.name)}</h3>
 
         <p>${escapeHTML(item.description)}</p>
 
         <div class="menu-bottom">
+
           <strong>₹${item.price}</strong>
 
           <button class="add-cart" data-id="${item.id}">
             <i class="fa-solid fa-plus"></i>
             Add
           </button>
+
         </div>
       </div>
 
@@ -159,6 +166,7 @@ function renderFoodCards() {
 ================================= */
 
 function renderCart() {
+
   const count = document.getElementById("cartCount");
   const total = document.getElementById("cartTotal");
   const cartItems = document.getElementById("cartItems");
@@ -172,48 +180,83 @@ function renderCart() {
   );
 
   if (count) count.textContent = quantity;
+
   if (total) total.textContent = "₹" + amount;
 
   if (cartItems) {
+
     cartItems.innerHTML = cart.length
+
       ? cart.map(item => `
         <div class="cart-row">
+
           <div>
             <strong>${escapeHTML(item.name)}</strong>
             <p>₹${item.price} × ${item.qty}</p>
           </div>
 
           <div class="cart-actions">
-            <button data-action="minus" data-id="${item.id}">−</button>
+
+            <button
+              data-action="minus"
+              data-id="${item.id}"
+            >−</button>
+
             <span>${item.qty}</span>
-            <button data-action="plus" data-id="${item.id}">+</button>
+
+            <button
+              data-action="plus"
+              data-id="${item.id}"
+            >+</button>
+
           </div>
+
         </div>
       `).join("")
+
       : "<p>Your cart is empty.</p>";
   }
 }
 
 /* =================================
-   ADD TO CART
+   ADD TO CART + AUTO SCROLL
 ================================= */
 
 function addToCart(id) {
+
   const product = foodItems.find(item => item.id === id);
+
   if (!product) return;
 
   const existing = cart.find(item => item.id === id);
 
   if (existing) {
+
     existing.qty++;
+
   } else {
+
     cart.push({
       ...product,
       qty: 1
     });
+
   }
 
   renderCart();
+
+  // Automatic scroll to cart
+
+  requestAnimationFrame(() => {
+
+    document.getElementById("cartSection")
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+
+  });
+
 }
 
 /* =================================
@@ -221,11 +264,18 @@ function addToCart(id) {
 ================================= */
 
 function updateQuantity(id, action) {
+
   const item = cart.find(product => product.id === id);
+
   if (!item) return;
 
-  if (action === "plus") item.qty++;
-  if (action === "minus") item.qty--;
+  if (action === "plus") {
+    item.qty++;
+  }
+
+  if (action === "minus") {
+    item.qty--;
+  }
 
   cart = cart.filter(product => product.qty > 0);
 
@@ -233,23 +283,27 @@ function updateQuantity(id, action) {
 }
 
 /* =================================
-   CUSTOM CART POPUP
+   EMPTY CART POPUP
 ================================= */
 
 function showCartMessage() {
+
   const popup = document.getElementById("menu-cart-popup");
 
   if (popup) {
     popup.style.display = "flex";
   }
+
 }
 
 function closeCartMessage() {
+
   const popup = document.getElementById("menu-cart-popup");
 
   if (popup) {
     popup.style.display = "none";
   }
+
 }
 
 /* =================================
@@ -257,8 +311,11 @@ function closeCartMessage() {
 ================================= */
 
 export function Menu() {
+
   return `
+
     <style>
+
       .menu-page {
         padding: 55px 6%;
         font-family: Arial, sans-serif;
@@ -420,6 +477,7 @@ export function Menu() {
         padding: 25px;
         background: #fff5ed;
         border-radius: 12px;
+        scroll-margin-top: 25px;
       }
 
       .cart-box h2 {
@@ -485,7 +543,7 @@ export function Menu() {
         color: #777;
       }
 
-      /* CUSTOM POPUP */
+      /* POPUP */
 
       .menu-cart-popup {
         position: fixed;
@@ -559,6 +617,7 @@ export function Menu() {
       }
 
       @media(max-width: 768px) {
+
         .menu-page {
           padding: 40px 5%;
         }
@@ -587,9 +646,11 @@ export function Menu() {
         .add-cart {
           padding: 9px 11px;
         }
+
       }
 
       @media(max-width: 450px) {
+
         .menu-grid {
           grid-template-columns: 1fr;
         }
@@ -601,37 +662,56 @@ export function Menu() {
         .menu-header h1 {
           font-size: 30px;
         }
+
       }
+
     </style>
 
     <section class="menu-page" id="menu">
 
       <div class="menu-header">
+
         <small>FOODIEHUB RESTAURANT</small>
+
         <h1>Explore Our Menu</h1>
-        <p>Fresh ingredients. Amazing taste. Every single day.</p>
+
+        <p>
+          Fresh ingredients. Amazing taste. Every single day.
+        </p>
+
       </div>
 
       <div class="menu-search">
+
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input id="menuSearch"
+
+        <input
+          id="menuSearch"
           type="search"
-          placeholder="Search your favourite food...">
+          placeholder="Search your favourite food..."
+        >
+
       </div>
 
       <div class="category-list" id="categoryList">
+
         ${categories.map(category => `
-          <button class="category-btn
-            ${category === activeCategory ? "active" : ""}"
-            data-category="${category}">
+          <button
+            class="category-btn ${category === activeCategory ? "active" : ""}"
+            data-category="${category}"
+          >
             ${category}
           </button>
         `).join("")}
+
       </div>
 
       <div class="menu-grid" id="menuGrid"></div>
 
-      <div class="cart-box">
+      <!-- CART SECTION -->
+
+      <div class="cart-box" id="cartSection">
+
         <h2>
           <i class="fa-solid fa-cart-shopping"></i>
           Your Cart (<span id="cartCount">0</span>)
@@ -642,14 +722,21 @@ export function Menu() {
         </div>
 
         <div class="cart-total-row">
+
           <span>Total</span>
+
           <span id="cartTotal">₹0</span>
+
         </div>
 
         <button class="checkout-btn" id="checkoutBtn">
+
           Proceed to Checkout
+
           <i class="fa-solid fa-arrow-right"></i>
+
         </button>
+
       </div>
 
     </section>
@@ -678,6 +765,7 @@ export function Menu() {
       </div>
 
     </div>
+
   `;
 }
 
@@ -686,7 +774,9 @@ export function Menu() {
 ================================= */
 
 export function getCart() {
+
   return cart.map(item => ({ ...item }));
+
 }
 
 /* =================================
@@ -695,23 +785,28 @@ export function getCart() {
 
 export function initMenu() {
 
-  activeCategory = "All";
-  cart = [];
-
   const grid = document.getElementById("menuGrid");
   const search = document.getElementById("menuSearch");
   const categoryList = document.getElementById("categoryList");
   const checkout = document.getElementById("checkoutBtn");
 
-  if (!grid || !search || !categoryList) return;
+  const cartItems = document.getElementById("cartItems");
+  const popup = document.getElementById("menu-cart-popup");
+  const popupOK = document.getElementById("menu-popup-ok");
+
+  if (!grid || !search || !categoryList || !checkout) return;
+
+  activeCategory = "All";
 
   renderFoodCards();
   renderCart();
 
-  /* CATEGORY FILTER */
+  // CATEGORY FILTER
 
   categoryList.addEventListener("click", event => {
+
     const button = event.target.closest("[data-category]");
+
     if (!button) return;
 
     activeCategory = button.dataset.category;
@@ -722,55 +817,62 @@ export function initMenu() {
     button.classList.add("active");
 
     renderFoodCards();
+
   });
 
-  /* SEARCH */
+  // SEARCH
 
   search.addEventListener("input", renderFoodCards);
 
-  /* ADD FOOD */
+  // ADD FOOD
 
   grid.addEventListener("click", event => {
-    const button = event.target.closest("[data-id]");
+
+    const button = event.target.closest(".add-cart");
+
     if (!button) return;
 
     addToCart(Number(button.dataset.id));
+
   });
 
-  /* CART QUANTITY */
+  // CART QUANTITY
 
-  document.getElementById("cartItems")
-    .addEventListener("click", event => {
+  cartItems?.addEventListener("click", event => {
 
-      const button = event.target.closest("[data-action]");
-      if (!button) return;
+    const button = event.target.closest("[data-action]");
 
-      updateQuantity(
-        Number(button.dataset.id),
-        button.dataset.action
-      );
-    });
+    if (!button) return;
 
-  /* CLOSE CUSTOM POPUP */
+    updateQuantity(
+      Number(button.dataset.id),
+      button.dataset.action
+    );
 
-  const popup = document.getElementById("menu-cart-popup");
-  const popupOK = document.getElementById("menu-popup-ok");
+  });
 
-  popupOK.addEventListener("click", closeCartMessage);
+  // CLOSE POPUP
 
-  popup.addEventListener("click", event => {
+  popupOK?.addEventListener("click", closeCartMessage);
+
+  popup?.addEventListener("click", event => {
+
     if (event.target === popup) {
       closeCartMessage();
     }
+
   });
 
-  /* CHECKOUT BUTTON */
+  // CHECKOUT
 
   checkout.addEventListener("click", () => {
 
     if (!cart.length) {
+
       showCartMessage();
+
       return;
+
     }
 
     window.location.hash = "checkout";

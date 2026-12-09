@@ -33,6 +33,8 @@ case "gallery":
     case "checkout":
       content.innerHTML = Checkout();
       initCheckout();
+      window.scrollTo(0, 0);
+  
       break;
    case "about":
       content.innerHTML = About();
