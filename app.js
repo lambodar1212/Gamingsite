@@ -6,6 +6,11 @@ import { Checkout, initCheckout } from "./checkout.js";
 import { About, initAbout } from "./about.js";
 import { Contact, initContact } from "./contact.js";
 import { Booking, initBooking } from "./booking.js";
+import { Footer, initFooter } from "./footer.js";
+import { Gallery, initGallery } from "./gallery.js";
+document.getElementById("footer").innerHTML = Footer();
+
+initFooter();
 const root = document.getElementById("navbar");
 const content = document.getElementById("app-content");
 
@@ -21,7 +26,10 @@ function showPage(page) {
   content.innerHTML = Booking();
   initBooking();
   break;
-
+case "gallery":
+  content.innerHTML = Gallery();
+  initGallery();
+  break;
     case "checkout":
       content.innerHTML = Checkout();
       initCheckout();
