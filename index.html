@@ -2,21 +2,944 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FoodieHub Restaurant</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAMBIX | Public Feed</title>
 
-  <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+*{
+ margin:0;
+ padding:0;
+ box-sizing:border-box;
+}
+
+body{
+ background:#f4f6fa;
+ color:#222;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ position:sticky;
+ top:0;
+ z-index:100;
+ background:#fff;
+ padding:14px 18px;
+ border-bottom:1px solid #eee;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+}
+
+.logo{
+ font-size:24px;
+ font-weight:bold;
+ color:#2764db;
+ letter-spacing:1px;
+}
+
+.header-right{
+ color:#777;
+ font-size:13px;
+}
+
+main{
+ max-width:620px;
+ margin:auto;
+ padding:15px 12px 30px;
+}
+
+.post{
+ background:#fff;
+ border:1px solid #eee;
+ border-radius:14px;
+ margin-bottom:20px;
+ overflow:hidden;
+ box-shadow:0 2px 8px #00000008;
+}
+
+.post-head{
+ display:flex;
+ align-items:center;
+ gap:11px;
+ padding:13px;
+}
+
+.avatar{
+ width:40px;
+ height:40px;
+ border-radius:50%;
+ background:#2764db;
+ color:white;
+ display:grid;
+ place-items:center;
+ font-weight:bold;
+}
+
+.post-user{
+ font-weight:bold;
+ font-size:14px;
+}
+
+.post-time{
+ font-size:11px;
+ color:#999;
+ margin-top:4px;
+}
+
+.post-image{
+ width:100%;
+ display:block;
+ max-height:600px;
+ object-fit:contain;
+ background:#f0f0f0;
+ cursor:pointer;
+}
+
+.description{
+ padding:14px;
+ line-height:1.6;
+ font-size:15px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+
+.post-actions{
+ display:flex;
+ align-items:center;
+ gap:18px;
+ padding:12px 14px;
+ border-top:1px solid #f2f2f2;
+ flex-wrap:wrap;
+}
+
+.action-btn{
+ border:0;
+ background:transparent;
+ font-size:15px;
+ cursor:pointer;
+ color:#333;
+ padding:5px 0;
+}
+
+.action-btn:disabled{
+ opacity:.5;
+}
+
+.action-btn.liked{
+ color:#e73557;
+ font-weight:bold;
+}
+
+.count{
+ font-size:12px;
+ color:#777;
+}
+
+.external-link{
+ display:inline-block;
+ margin:0 14px 15px;
+ padding:10px 16px;
+ background:#2764db;
+ color:white;
+ border-radius:8px;
+ text-decoration:none;
+ font-size:13px;
+}
+
+.comment-area{
+ padding:12px 14px;
+ border-top:1px solid #eee;
+}
+
+.comment-heading{
+ font-weight:bold;
+ font-size:14px;
+ margin-bottom:10px;
+}
+
+.comment-list{
+ max-height:240px;
+ overflow-y:auto;
+}
+
+.comment-item{
+ padding:9px 0;
+ border-bottom:1px solid #f0f0f0;
+ font-size:13px;
+ overflow-wrap:anywhere;
+}
+
+.comment-name{
+ font-weight:bold;
+ margin-bottom:4px;
+}
+
+.comment-text{
+ line-height:1.5;
+}
+
+.comment-form{
+ display:flex;
+ gap:8px;
+ margin-top:12px;
+}
+
+.comment-form input{
+ flex:1;
+ min-width:0;
+ padding:11px;
+ border:1px solid #ddd;
+ border-radius:9px;
+ outline:none;
+ font-size:14px;
+}
+
+.comment-form input:focus{
+ border-color:#2764db;
+}
+
+.comment-form button{
+ background:#2764db;
+ color:white;
+ border:0;
+ border-radius:9px;
+ padding:10px 15px;
+ cursor:pointer;
+}
+
+#feedStatus{
+ text-align:center;
+ padding:35px 10px;
+ color:#888;
+ font-size:14px;
+}
+
+#retryBtn{
+ display:none;
+ margin:10px auto;
+ padding:10px 20px;
+ border:0;
+ background:#2764db;
+ color:white;
+ border-radius:8px;
+}
+
+footer{
+ text-align:center;
+ padding:25px;
+ color:#999;
+ font-size:12px;
+}
+
+.full-image{
+ position:fixed;
+ inset:0;
+ background:#000e;
+ z-index:500;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:15px;
+}
+
+.full-image img{
+ max-width:100%;
+ max-height:90vh;
+ object-fit:contain;
+}
+
+.close-image{
+ position:absolute;
+ top:20px;
+ right:20px;
+ background:white;
+ border:0;
+ border-radius:50%;
+ width:38px;
+ height:38px;
+ font-size:23px;
+ cursor:pointer;
+}
+
+@media(max-width:480px){
+ main{padding:10px}
+ .post{border-radius:12px}
+ .post-actions{gap:13px}
+}
+</style>
 </head>
+
 <body>
 
-  <div id="navbar"></div>
-  
-  <main id="app-content"></main>
-  <div id="footer"></div>
+<header>
+ <img src="https://ceykbzgnfgumwgjpauyk.supabase.co/storage/v1/object/sign/movies/Logo.png?token=eyJraWQiOiIzYzk1ZDRkMS03YzdkLTRlYWYtYjQwZS0yOTQ5NDVmODg0MDQiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJtb3ZpZXMvTG9nby5wbmciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk3Mzk3ODg5LCJleHAiOjE4Mjg5MzM4ODl9.B3EuUGuwtO06ZHM1IiP1FQA8JfeI3xpzEjjFeHayh6pSx-nGGOT5g4E1W0DfG4_xuKXfQcBx00XySPFOEllL3g"
+     alt="Lambodar Logo"
+     style="width:140px;height:auto;object-fit:contain;">
+ 
+ <div class="header-right">🌐 MY SITE</div>
+</header>
 
-  <script type="module" src="./app.js"></script>
+<main>
+ <div id="feedStatus">Loading posts...</div>
+ <button id="retryBtn" onclick="loadFeed()">Retry</button>
+ <div id="feed"></div>
+</main>
+
+<footer>
+ <p style="color:#2196F3;">
+  CONNECT WITH ME
+</p>
+ <br>
+  <div style="display:flex;justify-content:space-around;align-items:center;gap:15px;padding:10px;">
+
+  <a href="index.html">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/9/95/Instagram_logo_2022.svg?utm_source=simple.wikipedia.org&utm_campaign=index&utm_content=original" style="width:45px;height:45px;object-fit:contain;">
+  </a>
+
+  <a href="search.html">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/0/09/X_%28formerly_Twitter%29_logo_late_2025.svg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original" style="width:45px;height:45px;object-fit:contain;">
+  </a>
+
+  <a href="cart.html">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWVkbDJdrv8c4f0Xe_rNJ66j4DXiRY8-QaqJVRxWVIFw&s=10" style="width:45px;height:45px;object-fit:contain;">
+  </a>
+
+  <a href="profile.html">
+    <img src="https://png.pngtree.com/png-vector/20221018/ourmid/pngtree-facebook-social-media-icon-png-image_6315968.png" style="width:45px;height:45px;object-fit:contain;">
+  </a>
+
+</div>
+
+
+
+ 
+Connect • Share • Explore
+Made with ❤️ by SKILLCASHZONE
+  2026 LAMBODR. All Rights Reserved.
+</footer>
+
+<div class="full-image" id="imageViewer">
+ <button class="close-image" onclick="closeImage()">×</button>
+ <img id="fullImage" alt="Full image">
+</div>
+
+<script>
+
+// ==================================
+// SUPABASE CONFIGURATION
+// ==================================
+
+const SUPABASE_URL = "https://ceykbzgnfgumwgjpauyk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_7N-ECeC44jdntGH4XYGX4A_UDrVvli2";
+
+const API = SUPABASE_URL + "/rest/v1";
+
+const feed = document.getElementById("feed");
+const statusBox = document.getElementById("feedStatus");
+const retryBtn = document.getElementById("retryBtn");
+
+
+// ==================================
+// VISITOR ID
+// ==================================
+
+function getVisitorId(){
+
+ let id = localStorage.getItem("lambix_visitor_id");
+
+ if(!id){
+   id = crypto.randomUUID();
+   localStorage.setItem("lambix_visitor_id",id);
+ }
+
+ return id;
+}
+
+const visitorId = getVisitorId();
+
+
+// ==================================
+// DATABASE REQUEST
+// ==================================
+
+async function db(path,method="GET",data=null){
+
+ const response = await fetch(API + path,{
+   method,
+   headers:{
+     "apikey":SUPABASE_KEY,
+     "Authorization":"Bearer "+SUPABASE_KEY,
+     "Content-Type":"application/json",
+     "Prefer":"return=representation"
+   },
+   body:data ? JSON.stringify(data) : undefined
+ });
+
+ if(!response.ok){
+   throw new Error(await response.text());
+ }
+
+ return response.json();
+}
+
+
+// ==================================
+// ELEMENT HELPER
+// ==================================
+
+function element(tag,className="",text=""){
+
+ const el = document.createElement(tag);
+
+ if(className) el.className = className;
+
+ if(text !== undefined) el.textContent = text;
+
+ return el;
+}
+
+
+// ==================================
+// SAFE URL
+// ==================================
+
+function validUrl(value){
+
+ try{
+   const url = new URL(value);
+
+   if(url.protocol === "https:" || url.protocol === "http:"){
+     return url.href;
+   }
+
+ }catch(e){}
+
+ return null;
+}
+
+
+// ==================================
+// IMAGE FULL VIEW
+// ==================================
+
+function openImage(src){
+
+ const safe = validUrl(src);
+
+ if(!safe) return;
+
+ document.getElementById("fullImage").src = safe;
+ document.getElementById("imageViewer").style.display = "flex";
+}
+
+function closeImage(){
+
+ document.getElementById("imageViewer").style.display = "none";
+ document.getElementById("fullImage").src = "";
+}
+
+
+// ==================================
+// LIKE SYSTEM
+// ==================================
+
+async function getLikes(postId){
+
+ const data = await db(
+   "/post_likes?select=id&post_id=eq."+encodeURIComponent(postId)
+ );
+
+ return data.length;
+}
+
+
+async function isLiked(postId){
+
+ const data = await db(
+   "/post_likes?select=id&post_id=eq."+
+   encodeURIComponent(postId)+
+   "&visitor_id=eq."+encodeURIComponent(visitorId)
+ );
+
+ return data.length > 0;
+}
+
+
+async function toggleLike(postId,button,count){
+
+ button.disabled = true;
+
+ try{
+
+   const liked = await isLiked(postId);
+
+   if(liked){
+
+     await db(
+       "/post_likes?post_id=eq."+
+       encodeURIComponent(postId)+
+       "&visitor_id=eq."+encodeURIComponent(visitorId),
+       "DELETE"
+     );
+
+   }else{
+
+     await db("/post_likes","POST",{
+       post_id:String(postId),
+       visitor_id:visitorId
+     });
+
+   }
+
+   const newLiked = !liked;
+
+   const total = await getLikes(postId);
+
+   button.textContent = newLiked ? "♥ Liked" : "♡ Like";
+   button.classList.toggle("liked",newLiked);
+
+   count.textContent = total+" Likes";
+
+ }catch(error){
+
+   alert("Like error: "+error.message);
+
+ }finally{
+
+   button.disabled = false;
+
+ }
+
+}
+
+
+// ==================================
+// COMMENT SYSTEM
+// ==================================
+
+async function getComments(postId){
+
+ return await db(
+   "/post_comments?select=*&post_id=eq."+
+   encodeURIComponent(postId)+
+   "&order=created_at.asc"
+ );
+
+}
+
+
+async function showComments(postId,container,countBox){
+
+ try{
+
+   const comments = await getComments(postId);
+
+   container.replaceChildren();
+
+   countBox.textContent = comments.length+" Comments";
+
+   if(comments.length === 0){
+
+     container.append(
+       element("div","comment-item","No comments yet.")
+     );
+
+   }
+
+   comments.forEach(comment=>{
+
+     const item = element("div","comment-item");
+
+     const name = element(
+       "div","comment-name",
+       comment.username || "Visitor"
+     );
+
+     const text = element(
+       "div","comment-text",
+       comment.comment
+     );
+
+     item.append(name,text);
+     container.append(item);
+
+   });
+
+ }catch(error){
+
+   container.textContent = "Unable to load comments.";
+   console.error(error);
+
+ }
+
+}
+
+
+async function addComment(postId,input,button,container,countBox){
+
+ const message = input.value.trim();
+
+ if(!message) return;
+
+ if(message.length > 1000){
+   alert("Maximum 1000 characters allowed.");
+   return;
+ }
+
+ button.disabled = true;
+
+ try{
+
+   await db("/post_comments","POST",{
+     post_id:String(postId),
+     visitor_id:visitorId,
+     username:"Visitor",
+     comment:message
+   });
+
+   input.value = "";
+
+   await showComments(postId,container,countBox);
+
+ }catch(error){
+
+   alert("Comment error: "+error.message);
+
+ }finally{
+
+   button.disabled = false;
+
+ }
+
+}
+
+
+// ==================================
+// SHARE SYSTEM
+// ==================================
+
+async function sharePost(post){
+
+ const shareUrl =
+   validUrl(post.link_url || "") ||
+   location.href;
+
+ try{
+
+   if(navigator.share){
+
+     await navigator.share({
+       title:"LAMBIX Feed",
+       text:post.description || post.content || "Check this post",
+       url:shareUrl
+     });
+
+   }else if(navigator.clipboard){
+
+     await navigator.clipboard.writeText(shareUrl);
+
+     alert("Link copied!");
+
+   }else{
+
+     prompt("Copy this link:",shareUrl);
+
+   }
+
+ }catch(error){
+
+   if(error.name !== "AbortError"){
+     alert("Share failed.");
+   }
+
+ }
+
+}
+
+
+// ==================================
+// CREATE POST CARD
+// ==================================
+
+function makePost(post){
+
+ const card = element("article","post");
+
+ // HEADER
+
+ const head = element("div","post-head");
+
+ const avatar = element("div");
+avatar.innerHTML = `
+<img src="https://ceykbzgnfgumwgjpauyk.supabase.co/storage/v1/object/sign/movies/IMG_20210723_183142.jpg?token=eyJraWQiOiIzYzk1ZDRkMS03YzdkLTRlYWYtYjQwZS0yOTQ5NDVmODg0MDQiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJtb3ZpZXMvSU1HXzIwMjEwNzIzXzE4MzE0Mi5qcGciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk3Mzk1Mjg1LCJleHAiOjE4Mjg5MzEyODV9.T5udONdwiW6uEz7Y9CmePA3PetRpz1GzMuOLePw-_PNB15PxjSfLK0K82K7SyAYyqAqZ_ciE21ew6BrJI3q_MQ"
+style="width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;">
+`;
+
+ const userInfo = document.createElement("div");
+
+ userInfo.append(
+   element("div","post-user","@LAMBODAR"),
+   element(
+     "div","post-time",
+     post.created_at ?
+       new Date(post.created_at).toLocaleString() : ""
+   )
+ );
+
+ head.append(avatar,userInfo);
+ card.append(head);
+
+
+ // IMAGE
+
+ const imageUrl = validUrl(post.image_url || "");
+
+ if(imageUrl){
+
+   const img = element("img","post-image");
+
+   img.src = imageUrl;
+   img.alt = "Post image";
+   img.loading = "lazy";
+
+   img.addEventListener("click",()=>{
+     openImage(imageUrl);
+   });
+
+   img.onerror = ()=>img.remove();
+
+   card.append(img);
+
+ }
+
+
+ // DESCRIPTION
+
+ const description = element(
+   "div",
+   "description",
+   post.description || post.content || ""
+ );
+
+ card.append(description);
+
+
+ // ACTIONS
+
+ const actions = element("div","post-actions");
+
+ const likeBtn = element("button","action-btn","♡ Like");
+
+ const likeCount = element("span","count","...");
+
+ const commentBtn = element("button","action-btn","💬 Comment");
+
+ const commentCount = element("span","count","...");
+
+ const shareBtn = element("button","action-btn","↗ Share");
+
+ actions.append(
+   likeBtn,
+   likeCount,
+   commentBtn,
+   commentCount,
+   shareBtn
+ );
+
+ card.append(actions);
+
+
+ // COMMENT AREA
+
+ const commentArea = element("div","comment-area");
+
+ const heading = element("div","comment-heading","Comments");
+
+ const commentList = element("div","comment-list");
+
+ const form = element("div","comment-form");
+
+ const input = document.createElement("input");
+
+ input.placeholder = "Write a comment...";
+ input.maxLength = 1000;
+
+ const send = element("button","","Send");
+
+ form.append(input,send);
+
+ commentArea.append(heading,commentList,form);
+
+ card.append(commentArea);
+
+
+ // EXTERNAL LINK
+
+ const externalLink = validUrl(post.link_url || "");
+
+ if(externalLink){
+
+   const link = element("a","external-link","Open Link ↗");
+
+   link.href = externalLink;
+   link.target = "_blank";
+   link.rel = "noopener noreferrer";
+
+   card.append(link);
+
+ }
+
+
+ // EVENT HANDLERS
+
+ likeBtn.addEventListener("click",()=>{
+
+   toggleLike(post.id,likeBtn,likeCount);
+
+ });
+
+
+ commentBtn.addEventListener("click",()=>{
+
+   input.focus();
+
+   commentArea.scrollIntoView({
+     behavior:"smooth",
+     block:"nearest"
+   });
+
+ });
+
+
+ shareBtn.addEventListener("click",()=>{
+
+   sharePost(post);
+
+ });
+
+
+ send.addEventListener("click",()=>{
+
+   addComment(
+     post.id,
+     input,
+     send,
+     commentList,
+     commentCount
+   );
+
+ });
+
+
+ input.addEventListener("keydown",e=>{
+
+   if(e.key === "Enter"){
+     addComment(
+       post.id,
+       input,
+       send,
+       commentList,
+       commentCount
+     );
+   }
+
+ });
+
+
+ // LOAD SOCIAL DATA
+
+ async function refresh(){
+
+   try{
+
+     const [total,liked] = await Promise.all([
+       getLikes(post.id),
+       isLiked(post.id)
+     ]);
+
+     likeCount.textContent = total+" Likes";
+
+     likeBtn.textContent = liked ? "♥ Liked" : "♡ Like";
+
+     likeBtn.classList.toggle("liked",liked);
+
+     await showComments(
+       post.id,
+       commentList,
+       commentCount
+     );
+
+   }catch(error){
+
+     console.error("Social data error:",error);
+
+   }
+
+ }
+
+ refresh();
+
+ return card;
+
+}
+
+
+// ==================================
+// LOAD PUBLIC FEED
+// ==================================
+
+async function loadFeed(){
+
+ feed.replaceChildren();
+
+ statusBox.style.display = "block";
+ retryBtn.style.display = "none";
+
+ statusBox.textContent = "Loading posts...";
+
+ try{
+
+   const posts = await db(
+     "/social_posts?select=*&status=eq.published&order=created_at.desc"
+   );
+
+   if(!posts.length){
+
+     statusBox.textContent = "No posts available.";
+     return;
+
+   }
+
+   statusBox.style.display = "none";
+
+   posts.forEach(post=>{
+
+     feed.append(makePost(post));
+
+   });
+
+ }catch(error){
+
+   console.error(error);
+
+   statusBox.textContent =
+     "Unable to load feed. Check Supabase URL, key and permissions.";
+
+   retryBtn.style.display = "block";
+
+ }
+
+}
+
+
+// ==================================
+// START
+// ==================================
+
+loadFeed();
+
+</script>
 
 </body>
 </html>
