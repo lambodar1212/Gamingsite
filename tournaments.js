@@ -220,8 +220,8 @@ export async function renderTournaments(container) {
   let tournaments = [];
   let currentFilter = "all";
   let isRendering = false;
+  let renderVersion = 0;
 
-  // Messages survive card refreshes
   const joinMessages = new Map();
 
   const list = container.querySelector("#tournament-list");
@@ -239,6 +239,17 @@ export async function renderTournaments(container) {
       dateStyle:"medium",
       timeStyle:"short"
     });
+  }
+
+  async function getCurrentUser() {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error) {
+      console.error("Session error:", error);
+      return null;
+    }
+
+    return data?.session?.user || null;
   }
 
   function showMessage(id, message, type = "error") {
@@ -273,6 +284,8 @@ export async function renderTournaments(container) {
       .order("start_time", { ascending:true });
 
     if (error) {
+      console.error("Tournament load error:", error);
+
       list.innerHTML = `
         <div class="t-empty">
           <h3>Unable to load tournaments</h3>
@@ -291,6 +304,8 @@ export async function renderTournaments(container) {
 
     isRendering = true;
     currentFilter = filter;
+
+    const thisRender = ++renderVersion;
 
     try {
       const filtered = tournaments.filter(t =>
@@ -312,18 +327,18 @@ export async function renderTournaments(container) {
         <div class="t-empty">Loading tournament details...</div>
       `;
 
-      const {
-        data: { user },
-        error: authError
-      } = await supabase.auth.getUser();
-
-      if (authError) throw authError;
+      // Login is OPTIONAL for viewing tournaments.
+      const user = await getCurrentUser();
 
       const cards = await Promise.all(filtered.map(async t => {
 
+        // Public participant count query.
         const { count, error } = await supabase
           .from("tournament_players")
-          .select("*", { count:"exact", head:true })
+          .select("*", {
+            count:"exact",
+            head:true
+          })
           .eq("tournament_id", t.id)
           .eq("status", "joined");
 
@@ -337,6 +352,7 @@ export async function renderTournaments(container) {
 
         let isJoined = false;
 
+        // Only check personal join status if logged in.
         if (user) {
           const { data: participant, error: participantError } =
             await supabase
@@ -365,6 +381,7 @@ export async function renderTournaments(container) {
               <small>
                 ${escapeHTML(String(t.mode || "Tournament").toUpperCase())}
               </small>
+
               <h3>${escapeHTML(t.title || "Tournament")}</h3>
             </div>
 
@@ -378,7 +395,7 @@ export async function renderTournaments(container) {
 
                 <div class="t-detail">
                   <small>PRIZE POOL</small>
-                  <strong>₹${escapeHTML(t.prize_pool)}</strong>
+                  <strong>₹${escapeHTML(t.prize_pool ?? 0)}</strong>
                 </div>
 
                 <div class="t-detail">
@@ -412,10 +429,17 @@ export async function renderTournaments(container) {
                 data-join="${escapeHTML(t.id)}"
                 ${isJoined || full ? "disabled" : ""}
               >
-                ${isJoined ? "ALREADY JOINED" :
-                  full ? "SLOTS FULL" :
-                  fee > 0 ? "JOIN • ₹" + fee :
-                  "JOIN FREE"}
+                ${
+                  isJoined
+                    ? "ALREADY JOINED"
+                    : full
+                    ? "SLOTS FULL"
+                    : !user
+                    ? "LOGIN TO JOIN"
+                    : fee > 0
+                    ? "JOIN • ₹" + fee
+                    : "JOIN FREE"
+                }
               </button>
 
               <div
@@ -428,6 +452,8 @@ export async function renderTournaments(container) {
         `;
       }));
 
+      if (thisRender !== renderVersion) return;
+
       list.innerHTML = cards.join("");
 
     } catch (error) {
@@ -435,7 +461,7 @@ export async function renderTournaments(container) {
 
       list.innerHTML = `
         <div class="t-empty">
-          ${escapeHTML(error.message)}
+          ${escapeHTML(error.message || "Something went wrong")}
         </div>
       `;
 
@@ -488,12 +514,8 @@ export async function renderTournaments(container) {
 
     try {
 
-      const {
-        data: { user },
-        error: authError
-      } = await supabase.auth.getUser();
-
-      if (authError) throw authError;
+      // Login required ONLY when joining.
+      const user = await getCurrentUser();
 
       if (!user) {
         location.hash = "login";
@@ -581,7 +603,7 @@ export async function renderTournaments(container) {
         );
       }
 
-      // Refresh cards without losing success message
+      // Refresh cards
       await loadTournaments();
 
     } catch (error) {
@@ -602,5 +624,6 @@ export async function renderTournaments(container) {
     }
   });
 
+  // Initial public tournament load
   await loadTournaments();
 }
