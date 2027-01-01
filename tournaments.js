@@ -31,7 +31,7 @@ export async function renderTournaments(container) {
 
       .tournament-page * { box-sizing:border-box; }
 
-      .tournament-heading { margin-bottom:25px; }
+      .tournament-heading { margin-bottom:22px; }
 
       .tournament-heading h1 {
         font-size:25px;
@@ -46,19 +46,23 @@ export async function renderTournaments(container) {
 
       .tournament-filters {
         display:flex;
-        gap:9px;
+        gap:8px;
         overflow-x:auto;
         margin-bottom:22px;
+        padding-bottom:5px;
+        scrollbar-width:none;
       }
 
       .filter-btn {
-        padding:10px 17px;
+        padding:10px 15px;
         border:1px solid #333;
         background:#19191f;
         color:#aaa;
         border-radius:20px;
         cursor:pointer;
         white-space:nowrap;
+        font-weight:bold;
+        font-size:12px;
       }
 
       .filter-btn.active {
@@ -99,12 +103,35 @@ export async function renderTournaments(container) {
 
       .t-status {
         display:inline-block;
-        color:#55d98a;
-        background:#123322;
-        padding:5px 9px;
+        padding:6px 10px;
         border-radius:5px;
         font-size:10px;
         font-weight:bold;
+      }
+
+      .status-upcoming {
+        color:#ffb800;
+        background:#382900;
+      }
+
+      .status-live {
+        color:#ff5555;
+        background:#3a1515;
+        animation:tPulse 1.5s infinite;
+      }
+
+      .status-completed {
+        color:#55d98a;
+        background:#123322;
+      }
+
+      .status-cancelled {
+        color:#aaa;
+        background:#292929;
+      }
+
+      @keyframes tPulse {
+        50% { opacity:.65; }
       }
 
       .t-details {
@@ -135,7 +162,7 @@ export async function renderTournaments(container) {
       .t-date {
         font-size:12px;
         color:#aaa;
-        line-height:1.6;
+        line-height:1.7;
         margin-top:8px;
       }
 
@@ -204,10 +231,39 @@ export async function renderTournaments(container) {
       </div>
 
       <div class="tournament-filters">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="solo">Solo</button>
-        <button class="filter-btn" data-filter="duo">Duo</button>
-        <button class="filter-btn" data-filter="squad">Squad</button>
+
+        <button class="filter-btn active" data-filter="all">
+          ALL
+        </button>
+
+        <button class="filter-btn" data-filter="upcoming">
+          UPCOMING
+        </button>
+
+        <button class="filter-btn" data-filter="live">
+          🔴 LIVE
+        </button>
+
+        <button class="filter-btn" data-filter="completed">
+          COMPLETED
+        </button>
+
+        <button class="filter-btn" data-filter="cancelled">
+          CANCELLED
+        </button>
+
+        <button class="filter-btn" data-filter="solo">
+          SOLO
+        </button>
+
+        <button class="filter-btn" data-filter="duo">
+          DUO
+        </button>
+
+        <button class="filter-btn" data-filter="squad">
+          SQUAD
+        </button>
+
       </div>
 
       <div class="tournament-list" id="tournament-list">
@@ -219,11 +275,9 @@ export async function renderTournaments(container) {
 
   let tournaments = [];
   let currentFilter = "all";
-  let isRendering = false;
   let renderVersion = 0;
 
   const joinMessages = new Map();
-
   const list = container.querySelector("#tournament-list");
 
   function formatDate(value) {
@@ -245,7 +299,7 @@ export async function renderTournaments(container) {
     const { data, error } = await supabase.auth.getSession();
 
     if (error) {
-      console.error("Session error:", error);
+      console.error(error);
       return null;
     }
 
@@ -266,6 +320,7 @@ export async function renderTournaments(container) {
   }
 
   async function loadTournaments() {
+
     const { data, error } = await supabase
       .from("tournaments")
       .select(`
@@ -280,7 +335,12 @@ export async function renderTournaments(container) {
         status,
         description
       `)
-      .eq("status", "upcoming")
+      .in("status", [
+        "upcoming",
+        "live",
+        "completed",
+        "cancelled"
+      ])
       .order("start_time", { ascending:true });
 
     if (error) {
@@ -292,47 +352,72 @@ export async function renderTournaments(container) {
           <p>${escapeHTML(error.message)}</p>
         </div>
       `;
+
       return;
     }
 
     tournaments = data || [];
+
     await renderCards(currentFilter);
   }
 
+  function getStatusClass(status) {
+    return {
+      upcoming:"status-upcoming",
+      live:"status-live",
+      completed:"status-completed",
+      cancelled:"status-cancelled"
+    }[status] || "status-upcoming";
+  }
+
+  function getStatusLabel(status) {
+    return {
+      upcoming:"UPCOMING",
+      live:"● LIVE",
+      completed:"COMPLETED",
+      cancelled:"CANCELLED"
+    }[status] || status.toUpperCase();
+  }
+
   async function renderCards(filter) {
-    if (isRendering) return;
 
-    isRendering = true;
     currentFilter = filter;
-
     const thisRender = ++renderVersion;
 
-    try {
-      const filtered = tournaments.filter(t =>
-        filter === "all" ||
-        String(t.mode || "").toLowerCase() === filter
-      );
+    let filtered = tournaments.filter(t => {
 
-      if (!filtered.length) {
-        list.innerHTML = `
-          <div class="t-empty">
-            <h3>No Tournaments Available</h3>
-            <p>Check again later for new battles.</p>
-          </div>
-        `;
-        return;
+      const status = String(t.status || "").toLowerCase();
+      const mode = String(t.mode || "").toLowerCase();
+
+      if (filter === "all") return true;
+
+      if (["upcoming","live","completed","cancelled"].includes(filter)) {
+        return status === filter;
       }
 
-      list.innerHTML = `
-        <div class="t-empty">Loading tournament details...</div>
-      `;
+      return mode === filter;
+    });
 
-      // Login is OPTIONAL for viewing tournaments.
+    if (!filtered.length) {
+      list.innerHTML = `
+        <div class="t-empty">
+          <h3>No Tournaments Available</h3>
+          <p>Check again later for new battles.</p>
+        </div>
+      `;
+      return;
+    }
+
+    list.innerHTML = `
+      <div class="t-empty">Loading tournament details...</div>
+    `;
+
+    try {
+
       const user = await getCurrentUser();
 
       const cards = await Promise.all(filtered.map(async t => {
 
-        // Public participant count query.
         const { count, error } = await supabase
           .from("tournament_players")
           .select("*", {
@@ -352,8 +437,8 @@ export async function renderTournaments(container) {
 
         let isJoined = false;
 
-        // Only check personal join status if logged in.
         if (user) {
+
           const { data: participant, error: participantError } =
             await supabase
               .from("tournament_players")
@@ -369,26 +454,52 @@ export async function renderTournaments(container) {
           isJoined = !!participant;
         }
 
+        const status = String(t.status || "upcoming").toLowerCase();
         const full = available <= 0;
         const fee = Number(t.entry_fee) || 0;
 
+        const canJoin =
+          status === "upcoming" &&
+          !isJoined &&
+          !full;
+
         const savedMessage = joinMessages.get(t.id);
+
+        let joinText = "JOIN FREE";
+
+        if (isJoined) {
+          joinText = "ALREADY JOINED";
+        } else if (status === "live") {
+          joinText = "MATCH LIVE";
+        } else if (status === "completed") {
+          joinText = "MATCH COMPLETED";
+        } else if (status === "cancelled") {
+          joinText = "CANCELLED";
+        } else if (full) {
+          joinText = "SLOTS FULL";
+        } else if (!user) {
+          joinText = "LOGIN TO JOIN";
+        } else if (fee > 0) {
+          joinText = "JOIN • ₹" + fee;
+        }
 
         return `
           <article class="t-card">
 
             <div class="t-banner">
+
               <small>
                 ${escapeHTML(String(t.mode || "Tournament").toUpperCase())}
               </small>
 
               <h3>${escapeHTML(t.title || "Tournament")}</h3>
+
             </div>
 
             <div class="t-content">
 
-              <span class="t-status">
-                ${full ? "SLOTS FULL" : "UPCOMING"}
+              <span class="t-status ${getStatusClass(status)}">
+                ${escapeHTML(getStatusLabel(status))}
               </span>
 
               <div class="t-details">
@@ -427,19 +538,9 @@ export async function renderTournaments(container) {
               <button
                 class="t-join"
                 data-join="${escapeHTML(t.id)}"
-                ${isJoined || full ? "disabled" : ""}
+                ${canJoin ? "" : "disabled"}
               >
-                ${
-                  isJoined
-                    ? "ALREADY JOINED"
-                    : full
-                    ? "SLOTS FULL"
-                    : !user
-                    ? "LOGIN TO JOIN"
-                    : fee > 0
-                    ? "JOIN • ₹" + fee
-                    : "JOIN FREE"
-                }
+                ${escapeHTML(joinText)}
               </button>
 
               <div
@@ -448,6 +549,7 @@ export async function renderTournaments(container) {
               >${escapeHTML(savedMessage?.message || "")}</div>
 
             </div>
+
           </article>
         `;
       }));
@@ -457,6 +559,7 @@ export async function renderTournaments(container) {
       list.innerHTML = cards.join("");
 
     } catch (error) {
+
       console.error("Render error:", error);
 
       list.innerHTML = `
@@ -464,15 +567,13 @@ export async function renderTournaments(container) {
           ${escapeHTML(error.message || "Something went wrong")}
         </div>
       `;
-
-    } finally {
-      isRendering = false;
     }
   }
 
-  // FILTERS
+  // FILTER BUTTONS
   container.querySelectorAll(".filter-btn").forEach(button => {
-    button.addEventListener("click", async () => {
+
+    button.addEventListener("click", () => {
 
       container.querySelectorAll(".filter-btn").forEach(btn =>
         btn.classList.remove("active")
@@ -480,8 +581,9 @@ export async function renderTournaments(container) {
 
       button.classList.add("active");
 
-      await renderCards(button.dataset.filter);
+      renderCards(button.dataset.filter);
     });
+
   });
 
   // JOIN TOURNAMENT
@@ -492,29 +594,22 @@ export async function renderTournaments(container) {
     if (!button || button.disabled) return;
 
     const id = button.dataset.join;
+
     const tournament = tournaments.find(t => t.id === id);
 
     if (!tournament) return;
 
     const fee = Number(tournament.entry_fee) || 0;
 
+    if (tournament.status !== "upcoming") return;
+
     button.disabled = true;
     button.textContent = "PLEASE WAIT...";
 
     joinMessages.delete(id);
 
-    const oldMessage = Array.from(
-      list.querySelectorAll("[data-message]")
-    ).find(el => el.dataset.message === id);
-
-    if (oldMessage) {
-      oldMessage.textContent = "";
-      oldMessage.className = "t-message";
-    }
-
     try {
 
-      // Login required ONLY when joining.
       const user = await getCurrentUser();
 
       if (!user) {
@@ -526,7 +621,6 @@ export async function renderTournaments(container) {
         throw new Error("Invalid tournament entry fee.");
       }
 
-      // CHECK EXISTING JOIN
       const { data: existing, error: checkError } =
         await supabase
           .from("tournament_players")
@@ -543,11 +637,10 @@ export async function renderTournaments(container) {
 
       if (fee > 0) {
 
-        // PAID JOIN - SECURE SERVER RPC
         const { data, error } = await supabase.rpc(
           "join_paid_tournament",
           {
-            p_tournament_id: id
+            p_tournament_id:id
           }
         );
 
@@ -570,26 +663,23 @@ export async function renderTournaments(container) {
 
       } else {
 
-        // FREE JOIN
         const { error } = await supabase
           .from("tournament_players")
           .insert({
-            tournament_id: id,
-            user_id: user.id,
-            status: "joined"
+            tournament_id:id,
+            user_id:user.id,
+            status:"joined"
           });
 
         if (error) {
 
           if (error.code === "23505") {
-            throw new Error(
-              "You have already joined this tournament."
-            );
+            throw new Error("You have already joined.");
           }
 
           if (error.code === "42501") {
             throw new Error(
-              "Permission denied. Check tournament_players RLS INSERT policy."
+              "Permission denied. Check tournament_players RLS."
             );
           }
 
@@ -603,7 +693,6 @@ export async function renderTournaments(container) {
         );
       }
 
-      // Refresh cards
       await loadTournaments();
 
     } catch (error) {
@@ -622,8 +711,9 @@ export async function renderTournaments(container) {
         ? "JOIN • ₹" + fee
         : "JOIN FREE";
     }
+
   });
 
-  // Initial public tournament load
   await loadTournaments();
+
 }
